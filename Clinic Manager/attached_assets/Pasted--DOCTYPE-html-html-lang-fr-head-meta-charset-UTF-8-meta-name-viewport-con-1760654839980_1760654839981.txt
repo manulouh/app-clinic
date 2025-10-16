@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClinicManager</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
+        #appContainer { display: none; padding: 20px; }
+        #loginPage { padding: 40px; text-align: center; }
+        input, button { padding: 10px; margin: 5px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 20px; }
+        .stat-card { padding: 20px; color: white; border-radius: 8px; }
+        .green { background: #28a745; }
+        .blue { background: #007bff; }
+        .orange { background: #fd7e14; }
+        .red { background: #dc3545; }
+        .stat-info h3 { margin: 0; font-size: 28px; }
+        .stat-info p { margin: 5px 0 0; }
+    </style>
+</head>
+<body>
+
+    <!-- Login Page -->
+    <div id="loginPage">
+        <h1>ClinicManager - Connexion</h1>
+        <input type="email" id="loginEmail" placeholder="Email"><br>
+        <input type="password" id="loginPassword" placeholder="Mot de passe"><br>
+        <button onclick="login()">Se connecter</button>
+        <p id="loginError" style="color:red;"></p>
+    </div>
+
+    <!-- App Container -->
+    <div id="appContainer">
+        <h1>Bienvenue, <span id="userName"></span>!</h1>
+        <div id="pagesContent"></div>
+    </div>
+
+    <script>
+        // ======= Données Démo =======
+        const demoUsers = [
+            {id:1, nom:'Admin', email:'admin@clinic.com', password:'admin123', role:'Admin'},
+            {id:2, nom:'Médecin', email:'medecin@clinic.com', password:'medecin123', role:'Médecin'},
+            {id:3, nom:'Réception', email:'reception@clinic.com', password:'reception123', role:'Réceptionniste'}
+        ];
+        if(!localStorage.getItem('clinicUsers')) localStorage.setItem('clinicUsers', JSON.stringify(demoUsers));
+
+        let currentUser = null;
+
+        // ======= Login =======
+        function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const users = JSON.parse(localStorage.getItem('clinicUsers') || '[]');
+            const user = users.find(u => u.email === email && u.password === password);
+
+            if(user){
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'block';
+                document.getElementById('userName').textContent = currentUser.nom;
+                renderDashboard();
+            } else {
+                document.getElementById('loginError').textContent = 'Email ou mot de passe incorrect!';
+            }
+        }
+
+        // ======= Dashboard =======
+        function renderDashboard(){
+            const patients = JSON.parse(localStorage.getItem('clinicPatients')||'[]');
+            const consultations = JSON.parse(localStorage.getItem('clinicConsultations')||'[]');
+            const exams = JSON.parse(localStorage.getItem('clinicExams')||'[]');
+            const medications = JSON.parse(localStorage.getItem('clinicMedications')||'[]');
+
+            const totalPatients = patients.length;
+            const totalConsultations = consultations.length;
+            const totalExams = exams.length;
+            const lowStock = medications.filter(m=>m.stock <= m.seuilAlerte).length;
+
+            let html=`<div class="stats-grid">
+                <div class="stat-card green"><div class="stat-info"><h3>${totalPatients}</h3><p>Patients</p></div></div>
+                <div class="stat-card blue"><div class="stat-info"><h3>${totalConsultations}</h3><p>Consultations</p></div></div>
+                <div class="stat-card orange"><div class="stat-info"><h3>${totalExams}</h3><p>Examens</p></div></div>
+                <div class="stat-card red"><div class="stat-info"><h3>${lowStock}</h3><p>Médicaments en rupture</p></div></div>
+            </div>`;
+            document.getElementById('pagesContent').innerHTML=html;
+        }
+
+        // ======= Initialisation =======
+        window.addEventListener('load', () => {
+            const savedUser = JSON.parse(localStorage.getItem('currentUser')||'null');
+            if(savedUser){
+                currentUser = savedUser;
+                document.getElementById('loginPage').style.display='none';
+                document.getElementById('appContainer').style.display='block';
+                document.getElementById('userName').textContent = currentUser.nom;
+                renderDashboard();
+            }
+        });
+    </script>
+</body>
+</html>
